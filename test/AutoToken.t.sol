@@ -66,4 +66,62 @@ contract AutoTokenTest is Test {
         assertEq(autoToken.balanceOf(alice), 50 ether);
         assertEq(autoToken.balanceOf(bob), 50 ether);
     }
+
+    function testApproveSetsAllowance() public {
+        uint256 allowanceAmount = 500;
+
+        vm.prank(bob);
+        autoToken.approve(alice, allowanceAmount);
+
+        assertEq(autoToken.allowance(bob, alice), allowanceAmount);
+    }
+
+    function testTransferFromReducesAllowance() public {
+        uint256 allowanceAmount = 500;
+        uint256 transferAmount = 200;
+
+        // Arrange
+        autoToken.transfer(bob, 1000);
+
+        vm.prank(bob);
+        autoToken.approve(alice, allowanceAmount);
+
+        // Act
+        vm.prank(alice);
+        autoToken.transferFrom(bob, alice, transferAmount);
+
+        // Assert
+        assertEq(autoToken.allowance(bob, alice), allowanceAmount - transferAmount);
+    }
+
+    function testTransferFromFailsIfAllowanceTooLow() public {
+        vm.prank(bob);
+        autoToken.approve(alice, 100);
+
+        vm.prank(alice);
+        vm.expectRevert();
+        autoToken.transferFrom(bob, alice, 200);
+    }
+
+    function testApproveOverwritesAllowance() public {
+        vm.prank(bob);
+        autoToken.approve(alice, 500);
+
+        vm.prank(bob);
+        autoToken.approve(alice, 300);
+
+        assertEq(autoToken.allowance(bob, alice), 300);
+    }
+
+    function testTransferToZeroAddressReverts() public {
+        vm.prank(bob);
+        vm.expectRevert();
+        autoToken.transfer(address(0), 10);
+    }
+
+    function testApproveZeroAddressReverts() public {
+        vm.prank(bob);
+        vm.expectRevert();
+        autoToken.approve(address(0), 100);
+    }
 }
